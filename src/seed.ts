@@ -1,6 +1,4 @@
 import 'dotenv/config'
-import fs from 'fs'
-import path from 'path'
 import { getPayload } from 'payload'
 import config from './payload.config'
 
@@ -12,13 +10,7 @@ function daysAgo(days: number): string {
 }
 
 async function seed() {
-  // Ensure ./data directory exists for SQLite
-  const dataDir = path.resolve(process.cwd(), 'data')
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true })
-  }
-
-  console.log('Initializing Payload CMS for seeding...')
+  console.log('Initializing Payload CMS for seeding PostgreSQL...')
   const payload = await getPayload({ config })
 
   // 1. Seed Branch (single branch: Mumbai Main Branch)
