@@ -15,13 +15,33 @@ export const Loans: CollectionConfig = {
     ],
   },
   access: {
-    read: () => true,
+    read: ({ req: { user } }) => {
+      if (!user || user.role === 'admin') return true
+      const branchId = typeof user.branch === 'object' ? user.branch?.id : user.branch
+      return branchId ? { branch: { equals: branchId } } : false
+    },
+    create: ({ req: { user } }) => Boolean(user),
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      if (user.role === 'admin') return true
+      const branchId = typeof user.branch === 'object' ? user.branch?.id : user.branch
+      return branchId ? { branch: { equals: branchId } } : false
+    },
+    delete: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
   },
   hooks: {
     beforeValidate: [
-      ({ data }) => {
+      ({ data, req }) => {
         if (!data) return data
         const next = { ...data }
+
+        // Auto-stamp branch & officer for non-admin branch staff
+        if (req.user && req.user.role !== 'admin') {
+          const userBranch =
+            typeof req.user.branch === 'object' ? req.user.branch?.id : req.user.branch
+          if (userBranch) next.branch = userBranch
+          if (!next.officer) next.officer = req.user.id
+        }
 
         if (!next.loanAccountNumber) {
           const rand = Math.floor(100000 + Math.random() * 900000)

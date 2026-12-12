@@ -15,7 +15,19 @@ export const Collections: CollectionConfig = {
     ],
   },
   access: {
-    read: () => true,
+    read: ({ req: { user } }) => {
+      if (!user || user.role === 'admin') return true
+      const branchId = typeof user.branch === 'object' ? user.branch?.id : user.branch
+      return branchId ? { branch: { equals: branchId } } : false
+    },
+    create: ({ req: { user } }) => Boolean(user),
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      if (user.role === 'admin') return true
+      const branchId = typeof user.branch === 'object' ? user.branch?.id : user.branch
+      return branchId ? { branch: { equals: branchId } } : false
+    },
+    delete: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
   },
   hooks: {
     beforeValidate: [

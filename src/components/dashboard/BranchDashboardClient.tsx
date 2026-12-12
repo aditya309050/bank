@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import Link from 'next/link'
 import Sidebar, { type NavSectionId } from './Sidebar'
 import TopBar from './TopBar'
@@ -14,6 +14,7 @@ import CustomersView from './views/CustomersView'
 import PerformanceView from './views/PerformanceView'
 import ReportsView from './views/ReportsView'
 import SettingsView from './views/SettingsView'
+import SwitchBranchModal from './SwitchBranchModal'
 import type { BranchDashboardData, TimeframeKey } from '@/lib/analytics'
 
 interface Props {
@@ -30,6 +31,7 @@ export default function BranchDashboardClient({ initialData, initialError }: Pro
   const [searchQuery, setSearchQuery] = useState('')
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [switchModalOpen, setSwitchModalOpen] = useState(false)
 
   const fetchAnalytics = useCallback(async (tf: TimeframeKey) => {
     setIsRefreshing(true)
@@ -57,6 +59,14 @@ export default function BranchDashboardClient({ initialData, initialError }: Pro
     void fetchAnalytics(tf)
   }
 
+  // If SSR encountered a cold Neon DB connection reset, automatically retry once on mount
+  useEffect(() => {
+    if (!initialData && initialError) {
+      void fetchAnalytics(timeframe)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <div className="flex min-h-screen w-full bg-[#F4F6F9]">
       <Sidebar
@@ -78,18 +88,37 @@ export default function BranchDashboardClient({ initialData, initialError }: Pro
           dateRange={data?.dateRange || '—'}
           isRefreshing={isRefreshing}
           onRefresh={() => void fetchAnalytics(timeframe)}
+          onOpenSwitchBranch={() => setSwitchModalOpen(true)}
+        />
+
+        <SwitchBranchModal
+          open={switchModalOpen}
+          onClose={() => setSwitchModalOpen(false)}
+          currentBranchName={data?.branch.name || 'My Branch'}
+          currentBranchCode={data?.branch.code || '—'}
+          currentUserName={data?.personalMetrics.userName}
+          onSwitched={() => void fetchAnalytics(timeframe)}
         />
 
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-5 sm:p-6">
           {error && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               <span>{error}</span>
-              <Link
-                href="/admin"
-                className="rounded-lg bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-800"
-              >
-                Open Payload Admin
-              </Link>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void fetchAnalytics(timeframe)}
+                  className="rounded-lg border border-amber-900/20 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100"
+                >
+                  Retry
+                </button>
+                <Link
+                  href="/admin"
+                  className="rounded-lg bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-800"
+                >
+                  Open Payload Admin
+                </Link>
+              </div>
             </div>
           )}
 

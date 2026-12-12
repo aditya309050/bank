@@ -158,13 +158,27 @@ export interface User {
  */
 export interface Branch {
   id: number;
+  /**
+   * e.g. Biharsharif Branch, Patna Branch
+   */
   name: string;
   /**
-   * Unique branch code (e.g. MUM-004)
+   * Unique branch code (e.g. BHS-001, PAT-002)
    */
   code: string;
   city: string;
+  /**
+   * e.g. Bihar Zone, West Zone
+   */
   region: string;
+  /**
+   * Branch Login ID / Email (e.g. biharsharif@bank.com)
+   */
+  branchLoginEmail?: string | null;
+  /**
+   * Set or reset password (auto-hashed into Users & cleared here on Save)
+   */
+  branchLoginPassword?: string | null;
   /**
    * Monthly disbursal target in INR (16000000 = ₹1.6Cr)
    */
@@ -378,6 +392,8 @@ export interface BranchesSelect<T extends boolean = true> {
   code?: T;
   city?: T;
   region?: T;
+  branchLoginEmail?: T;
+  branchLoginPassword?: T;
   monthlyDisbursalTarget?: T;
   monthlyCollectionTarget?: T;
   monthlyClosureTarget?: T;

@@ -31,12 +31,18 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
+    push: process.env.PAYLOAD_DB_PUSH === 'true',
     pool: {
       connectionString:
         process.env.DATABASE_URL ||
         process.env.POSTGRES_URL ||
         process.env.DATABASE_URI ||
         '',
+      max: 5,
+      idleTimeoutMillis: 15_000,
+      connectionTimeoutMillis: 20_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
     },
   }),
   sharp,

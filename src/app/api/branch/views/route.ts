@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { extractId, resolveAuthorizedScope } from '@/lib/analytics'
+import { extractId, resolveAuthorizedScope, withDbRetry } from '@/lib/analytics'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,7 +11,9 @@ export async function GET(request: NextRequest) {
     const section = searchParams.get('section') || 'loans'
 
     const payload = await getPayload({ config })
-    const { branchDoc } = await resolveAuthorizedScope(payload, request.headers)
+    const { branchDoc } = await withDbRetry(() =>
+      resolveAuthorizedScope(payload, request.headers)
+    )
     const branchId = String(branchDoc.id)
 
     if (section === 'loans') {

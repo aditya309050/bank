@@ -336,10 +336,42 @@ async function queryPersonalMetrics(params: {
   }
 }
 
+function isTransientDbError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err)
+  return /ECONNRESET|ETIMEDOUT|EPIPE|Connection terminated|socket hang up|terminated unexpectedly/i.test(
+    msg
+  )
+}
+
+export async function withDbRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
+  let lastError: unknown
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn()
+    } catch (err) {
+      lastError = err
+      if (attempt < retries && isTransientDbError(err)) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)))
+        continue
+      }
+      throw err
+    }
+  }
+  throw lastError
+}
+
 /**
  * SEPARATE BACKEND QUERY 2: Branch-level metrics scoped strictly to the authorized branch.
  */
 export async function getBranchDashboardAnalytics(params: {
+  timeframe?: string
+  branchCode?: string
+  headers?: Headers
+}): Promise<BranchDashboardData> {
+  return withDbRetry(() => computeBranchDashboardAnalytics(params))
+}
+
+async function computeBranchDashboardAnalytics(params: {
   timeframe?: string
   branchCode?: string
   headers?: Headers

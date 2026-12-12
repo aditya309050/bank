@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Building2,
   RefreshCw,
+  ArrowRightLeft,
 } from 'lucide-react'
 import type { TimeframeKey } from '@/lib/analytics'
 
@@ -29,6 +30,7 @@ interface TopBarProps {
   dateRange: string
   isRefreshing: boolean
   onRefresh: () => void
+  onOpenSwitchBranch: () => void
 }
 
 export default function TopBar({
@@ -41,6 +43,7 @@ export default function TopBar({
   dateRange,
   isRefreshing,
   onRefresh,
+  onOpenSwitchBranch,
 }: TopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -95,12 +98,21 @@ export default function TopBar({
           />
         </div>
 
-        <div className="hidden items-center gap-1.5 rounded-lg border border-slate-200/80 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-slate-600 md:flex">
+        <button
+          type="button"
+          onClick={onOpenSwitchBranch}
+          title="Switch Branch with Branch ID & Password"
+          className="flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#4A6FA5]/50 hover:bg-[#EEF2F7]"
+        >
           <Building2 className="h-3.5 w-3.5 text-[#4A6FA5]" />
           <span>{branchName}</span>
-          <span className="text-slate-400">•</span>
-          <span className="text-slate-400">{branchCode}</span>
-        </div>
+          <span className="hidden text-slate-400 sm:inline">•</span>
+          <span className="hidden text-slate-400 sm:inline">{branchCode}</span>
+          <span className="ml-1 inline-flex items-center gap-1 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#3E5F8F] shadow-2xs">
+            <ArrowRightLeft className="h-2.5 w-2.5" />
+            Switch
+          </span>
+        </button>
       </div>
 
       {/* Right Controls */}
